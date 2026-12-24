@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>posin — Self-Hosted Orca Whirlpool DeFi Co-Pilot</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #121927;
+      --card2: #0f1522;
+      --border: #233048;
+      --text: #e6edf3;
+      --muted: #8b9bb4;
+      --green: #14f195;
+      --purple: #9945ff;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .container { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card2);
+    }
+    .badge.green { color: var(--green); border-color: rgba(20, 241, 149, 0.35); background: rgba(20, 241, 149, 0.1); }
+    .badge.amber { color: var(--amber); border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.1); }
+    .badge.red { color: var(--red); border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.1); }
+    .badge.blue { color: var(--blue); border-color: rgba(59, 130, 246, 0.35); background: rgba(59, 130, 246, 0.1); }
+    h1 { margin: 4px 0 2px; font-size: 20px; }
+    h2 { margin: 0 0 10px; font-size: 16px; }
+    h3 { margin: 0 0 8px; font-size: 14px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    input, button {
+      font-family: inherit; font-size: 13px; border-radius: 8px;
+      border: 1px solid var(--border); padding: 8px 12px;
+    }
+    input { background: var(--bg); color: var(--text); min-width: 240px; }
+    button {
+      cursor: pointer; font-weight: 600; background: var(--card2); color: var(--text);
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    button.primary { background: linear-gradient(135deg, var(--purple), #14b8a6); border: none; color: #fff; }
+    button.approve { background: #0f766e; border-color: #14b8a6; color: #fff; }
+    button.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn.active { background: var(--purple); border-color: var(--purple); color: #fff; }
+    .hidden { display: none !important; }
+    pre {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow-x: auto; font-size: 12px; margin: 8px 0 0;
+    }
+    .tx-box {
+      background: var(--card2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; margin-top: 10px;
+    }
+    .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header -->
+    <div class="card">
+      <div class="row">
+        <div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span class="badge green">posin · Self-Hosted Orca Co-Pilot</span>
+            <span id="modeBadge" class="badge amber">Loading config...</span>
+            <span id="signerBadge" class="badge">Signer: checking...</span>
+          </div>
+          <h1>Approval Queue &amp; AI Control Center</h1>
+          <div class="muted">
+            AI models connect via <code>/mcp</code> (Streamable HTTP) or Stdio MCP. Your <code>.env</code> key stays isolated and signs ONLY after you click Approve below.
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="tokenInput" type="password" placeholder="MCP_AUTH_TOKEN (if enabled)" style="min-width:210px;" />
+          <button id="saveTokenBtn" class="primary">Unlock / Refresh</button>
+        </div>
+      </div>
+
+      <div id="policyStrip" class="grid" style="margin-top:14px;"></div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="queue">1. Approval Queue (<span id="pendingCount">0</span>)</button>
+      <button class="tab-btn" data-tab="inspect">2. Live Position Inspector &amp; 4-Play Simulator</button>
+      <button class="tab-btn" data-tab="connect">3. Connect AI Clients (MCP Config)</button>
+    </div>
+
+    <!-- TAB 1: APPROVAL QUEUE -->
+    <div id="tab-queue" class="card">
+      <div class="row" style="margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;">Human Approval Queue</h2>
+          <div class="muted">AI proposals submitted via <code>queue_orca_action</code> appear here after passing Policy Guardrails + Solana RPC simulation.</div>
+        </div>
+        <button id="refreshQueueBtn">Refresh Queue</button>
+      </div>
+      <div id="queueList" class="muted">Loading queue...</div>
+
+      <div style="margin-top:18px; border-top:1px solid var(--border); padding-top:14px;">
+        <h3>Recent Audit Trail (<code>data/audit.jsonl</code>)</h3>
+        <pre id="auditLog">No audit events yet.</pre>
+      </div>
+    </div>
+
+    <!-- TAB 2: LIVE INSPECTOR & SIMULATOR -->
+    <div id="tab-inspect" class="card hidden">
+      <h2>Inspect Any Public Solana Wallet &amp; Queue Actions</h2>
+      <div class="row" style="justify-content:flex-start; margin-bottom:12px;">
+        <input id="walletInput" placeholder="Public Solana wallet address..." style="flex:1; min-width:280px;" />
+        <button id="inspectBtn" class="primary">Inspect Positions</button>
+        <button id="sampleWalletBtn">Load Sample Below-Range Wallet</button>
+      </div>
+      <div id="inspectStatus" class="muted"></div>
+      <div id="positionsContainer" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- TAB 3: AI CONNECTION SNIPPETS -->
+    <div id="tab-connect" class="card hidden">
+      <h2>Connect Your AI Model to Self-Hosted <code>posin</code></h2>
+      <p class="muted">
+        Choose <strong>Streamable HTTP</strong> (when running <code>npm start</code> or <code>docker compose up -d</code>) or <strong>Stdio</strong> (for local desktop clients).
+      </p>
+
+      <h3>Option A: Streamable HTTP MCP (Remote / Docker / Antigravity / Cursor / Custom AI Agents)</h3>
+      <pre id="httpSnippet"></pre>
+
+      <h3 style="margin-top:16px;">Option B: Stdio MCP (Claude Desktop / Local Cursor / Antigravity)</h3>
+      <pre id="stdioSnippet"></pre>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE_WALLET = "4jhFpYCeEXWWn1MxirL8jTfjVNpZeHy1B8HkCNdYobJ4";
+    let authToken = sessionStorage.getItem("posin_token") || "";
+    if (authToken) document.getElementById("tokenInput").value = authToken;
+
+    function apiHeaders() {
+      const h = { "Content-Type": "application/json" };
+      if (authToken) h["Authorization"] = "Bearer " + authToken;
+      return h;
+    }
+
+    async function apiFetch(path, opts = {}) {
+      const res = await fetch(path, { ...opts, headers: { ...apiHeaders(), ...(opts.headers || {}) } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function loadConfig() {
+      const cfg = await apiFetch("/api/config");
+      const modeEl = document.getElementById("modeBadge");
+      modeEl.textContent = cfg.dryRun ? "DRY_RUN = true (Safe Simulation)" : "LIVE BROADCAST MODE";
+      modeEl.className = "badge " + (cfg.dryRun ? "amber" : "red");
+
+      const signerEl = document.getElementById("signerBadge");
+      if (cfg.signer?.publicKey) {
+        signerEl.textContent = "Local .env Signer: " + cfg.signer.publicKey.slice(0, 6) + "..." + cfg.signer.publicKey.slice(-4);
+        signerEl.className = "badge green";
+      } else if (cfg.signerConfigured) {
+        signerEl.textContent = cfg.authorized ? ("Signer error: " + (cfg.signer?.error || "check .env")) : "Signer configured (unlock with token)";
+        signerEl.className = "badge amber";
+      } else {
+        signerEl.textContent = "Read-Only (No .env key set)";
+        signerEl.className = "badge blue";
+      }
+
+      if (cfg.walletPublicKey && !document.getElementById("walletInput").value) {
+        document.getElementById("walletInput").value = cfg.walletPublicKey;
+      }
+
+      document.getElementById("policyStrip").innerHTML = `
+        <div class="stat"><div class="stat-label">Execution Mode</div><div class="stat-val mono">${cfg.executionMode}</div></div>
+        <div class="stat"><div class="stat-label">Max Slippage Cap</div><div class="stat-val mono">${(cfg.policy.maxSlippageBps / 100).toFixed(2)}% (${cfg.policy.maxSlippageBps} bps)</div></div>
+        <div class="stat"><div class="stat-label">Max 50/50 Swap Cap</div><div class="stat-val mono">$${cfg.policy.maxSwapUsd}</div></div>
+        <div class="stat"><div class="stat-label">External Transfers</div><div class="stat-val mono" style="color:var(--green);">BLOCKED</div></div>
+      `;
+
+      const origin = window.location.origin;
+      document.getElementById("httpSnippet").textContent = JSON.stringify({
+        mcpServers: {
+          "posin-orca-copilot": {
+            url: origin + "/mcp",
+            headers: { Authorization: "Bearer <YOUR_MCP_AUTH_TOKEN>" }
+          }
+        }
+      }, null, 2);
+
+      document.getElementById("stdioSnippet").textContent = JSON.stringify({
+        mcpServers: {
+          "posin-orca-copilot": {
+            command: "node",
+            args: ["/path/to/posin/dist/mcp-server.js"]
+          }
+        }
+      }, null, 2);
+
+      return cfg;
+    }
+
+    async function loadQueue() {
+      const box = document.getElementById("queueList");
+      try {
+        const data = await apiFetch("/api/queue");
+        const pending = data.items.filter(i => i.status === "pending_approval");
+        document.getElementById("pendingCount").textContent = String(pending.length);
+
+        if (data.items.length === 0) {
+          box.innerHTML = `<div class="muted">Queue is empty. Ask your connected AI model to analyze your pool and call <code>queue_orca_action</code>, or queue an action from Tab 2.</div>`;
+        } else {
+          box.innerHTML = data.items.map(item => {
+            const statusClass =
+              item.status === "pending_approval" ? "amber" :
+              (item.status === "executed" || item.status === "dry_run_executed") ? "green" : "red";
+            const isPending = item.status === "pending_approval";
+            return `
+              <div class="tx-box">
+                <div class="row">
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <span class="badge ${statusClass}">${item.status.toUpperCase()}</span>
+                    <span class="badge blue">${item.action}</span>
+                    <span class="mono muted">${item.id} · by ${item.requestedBy}</span>
+                  </div>
+                  <span class="mono muted">Expires: ${new Date(item.expiresAt).toLocaleTimeString()}</span>
+                </div>
+                <div style="margin:8px 0 4px; font-weight:600;">${item.built.summary}</div>
+                <div class="muted"><strong>Rationale:</strong> ${item.rationale}</div>
+                <div class="mono muted" style="margin-top:4px;">Wallet: ${item.walletAddress} · Slippage <= ${(item.slippageBps/100).toFixed(2)}%</div>
+                <div style="margin-top:8px;">
+                  ${item.built.transactions.map(t => `
+                    <div class="mono" style="padding:6px 8px; background:var(--bg); border-radius:6px; margin-top:4px;">
+                      Step ${t.stepNumber}: ${t.label} — Sim: <strong style="color:${t.simulation.ok ? 'var(--green)' : 'var(--amber)'};">${t.simulation.ok ? 'OK (' + (t.simulation.unitsConsumed || '?') + ' CU)' : (t.simulation.error || 'CHECK')}</strong>
+                    </div>
+                  `).join("")}
+                </div>
+                ${item.executionResults ? `<pre>${JSON.stringify(item.executionResults, null, 2)}</pre>` : ""}
+                ${isPending ? `
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+                    <button class="approve" onclick="approveItem('${item.id}')">Approve &amp; Sign (.env Signer)</button>
+                    <button class="danger" onclick="rejectItem('${item.id}')">Reject</button>
+                    <a href="/signer.html" target="_blank"><button type="button">Open Phantom Fallback Signer</button></a>
+                  </div>
+                ` : ""}
+              </div>
+            `;
+          }).join("");
+        }
+
+        document.getElementById("auditLog").textContent =
+          data.audit.length ? JSON.stringify(data.audit, null, 2) : "No audit events yet.";
+      } catch (err) {
+        box.innerHTML = `<div class="badge red">Error: ${err.message}</div>`;
+      }
+    }
+
+    window.approveItem = async function(id) {
+      if (!confirm("Approve action " + id + " for local .env signer execution?")) return;
+      try {
+        await apiFetch("/api/queue/" + encodeURIComponent(id) + "/approve", { method: "POST", body: "{}" });
+        await loadQueue();
+      } catch (err) {
+        alert("Approval failed: " + err.message);
+      }
+    };
+
+    window.rejectItem = async function(id) {
+      try {
+        await apiFetch("/api/queue/" + encodeURIComponent(id) + "/reject", {
+          method: "POST",
+          body: JSON.stringify({ reason: "Rejected by user in Web UI" })
+        });
+        await loadQueue();
+      } catch (err) {
+        alert("Reject failed: " + err.message);
+      }
+    };
+
+    window.queueFromUi = async function(payload) {
+      try {
+        await apiFetch("/api/queue", { method: "POST", body: JSON.stringify(payload) });
+        alert("Queued for approval! Switching to Approval Queue tab.");
+        switchTab("queue");
+        await loadQueue();
+      } catch (err) {
+        alert("Queue error: " + err.message);
+      }
+    };
+
+    async function inspectWallet() {
+      const wallet = document.getElementById("walletInput").value.trim();
+      const statusEl = document.getElementById("inspectStatus");
+      const cont = document.getElementById("positionsContainer");
+      if (!wallet) { statusEl.textContent = "Enter a public Solana wallet address."; return; }
+      statusEl.textContent = "Inspecting Orca Whirlpools on Solana Mainnet...";
+      cont.innerHTML = "";
+      try {
+        const data = await apiFetch("/api/positions?wallet=" + encodeURIComponent(wallet));
+        statusEl.textContent = `Found ${data.positions.length} Whirlpool position(s) for ${wallet}.`;
+        if (data.positions.length === 0) return;
+
+        for (const pos of data.positions) {
+          const simData = await apiFetch("/api/simulate", {
+            method: "POST",
+            body: JSON.stringify({
+              whirlpoolAddress: pos.whirlpoolAddress,
+              lowerPrice: pos.lowerPrice,
+              upperPrice: pos.upperPrice,
+              principalSol: pos.principalSol,
+              principalUsdc: pos.principalUsdc,
+              unclaimedFeeSol: pos.unclaimedFeeSol,
+              unclaimedFeeUsdc: pos.unclaimedFeeUsdc,
+              horizonDays: 7
+            })
+          });
+          const sim = simData.simulation;
+          const asym = sim.plays.find(p => p.id === "asymmetric_100_sol");
+          const card = document.createElement("div");
+          card.className = "tx-box";
+          card.innerHTML = `
+            <div class="row">
+              <div>
+                <span class="badge ${pos.status === 'priceInRange' ? 'green' : 'amber'}">${pos.status} (${pos.distanceToRangePct}%)</span>
+                <strong style="margin-left:8px;">${pos.pair} · $${pos.lowerPrice} – $${pos.upperPrice}</strong>
+              </div>
+              <span class="mono muted">Mint: ${pos.positionMint}</span>
+            </div>
+            <div class="grid" style="margin-top:10px;">
+              <div class="stat"><div class="stat-label">Principal Value</div><div class="stat-val mono">$${pos.principalValueUsd}</div></div>
+              <div class="stat"><div class="stat-label">Token Split</div><div class="stat-val mono">${pos.principalSol.toFixed(3)} SOL / $${pos.principalUsdc.toFixed(1)} USDC</div></div>
+              <div class="stat"><div class="stat-label">Unclaimed Fees</div><div class="stat-val mono" style="color:var(--green);">$${pos.unclaimedFeesUsd}</div></div>
+              <div class="stat"><div class="stat-label">Co-Pilot Pick</div><div class="stat-val" style="font-size:13px;">${sim.recommendationTitle}</div></div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+              <button onclick='queueFromUi(${JSON.stringify({ action: "claim_fees", walletAddress: wallet, positionMint: pos.positionMint, rationale: "Harvest accrued swap fees from Web UI" })})'>
+                Queue Claim Fees ($${pos.unclaimedFeesUsd})
+              </button>
+              <button onclick='queueFromUi(${JSON.stringify({ action: "withdraw", walletAddress: wallet, positionMint: pos.positionMint, rationale: "Withdraw 100% liquidity and close position to reclaim rent" })})'>
+                Queue Full Withdraw &amp; Close
+              </button>
+              ${pos.status === "priceBelowRange" && asym?.newRange ? `
+                <button class="primary" onclick='queueFromUi(${JSON.stringify({ action: "asymmetric_rerange", walletAddress: wallet, positionMint: pos.positionMint, lowerPrice: asym.newRange.lowerPrice, upperPrice: asym.newRange.upperPrice, solAmount: Number(pos.principalSol.toFixed(4)), rationale: "Asymmetric 100% SOL re-range above spot (0 SOL sold at dip)" })})'>
+                  Queue Asymmetric 100% SOL Re-Range ($${asym.newRange.lowerPrice}–$${asym.newRange.upperPrice})
+                </button>
+              ` : ""}
+            </div>
+          `;
+          cont.appendChild(card);
+        }
+      } catch (err) {
+        statusEl.textContent = "Error: " + err.message;
+      }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      ["queue", "inspect", "connect"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+      });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    document.getElementById("saveTokenBtn").addEventListener("click", async () => {
+      authToken = document.getElementById("tokenInput").value.trim();
+      sessionStorage.setItem("posin_token", authToken);
+      await loadConfig();
+      await loadQueue();
+    });
+    document.getElementById("refreshQueueBtn").addEventListener("click", loadQueue);
+    document.getElementById("inspectBtn").addEventListener("click", inspectWallet);
+    document.getElementById("sampleWalletBtn").addEventListener("click", () => {
+      document.getElementById("walletInput").value = SAMPLE_WALLET;
+      inspectWallet();
+    });
+
+    (async () => {
+      await loadConfig();
+      await loadQueue();
+    })();
+  </script>
+</body>
+</html>

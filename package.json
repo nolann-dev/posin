@@ -1,10 +1,11 @@
 {
-  "name": "orca-copilot",
-  "version": "1.0.0",
-  "description": "Orca Whirlpool SOL/USDC DeFi Co-Pilot — On-chain inspector, 4-play strategy simulator, unsigned tx builder, CLI & MCP server",
+  "name": "posin",
+  "version": "1.1.0",
+  "description": "Self-hosted Orca Whirlpool SOL/USDC DeFi Co-Pilot — Dual-transport MCP Server (Stdio + Streamable HTTP), Approval Queue Web UI, and isolated .env local signer",
   "type": "module",
   "scripts": {
     "build": "tsc",
+    "start": "node dist/server.js",
     "copilot": "node dist/cli.js",
     "mcp": "node dist/mcp-server.js",
     "typecheck": "tsc --noEmit",

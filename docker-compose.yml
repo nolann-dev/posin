@@ -1,0 +1,17 @@
+services:
+  posin:
+    build: .
+    container_name: posin-copilot
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3737
+      - DATA_DIR=/app/data
+    ports:
+      # Bound to localhost by default so it isn't exposed to the public internet unintentionally.
+      # Put Caddy / Nginx / Tailscale in front if connecting from remote AI clients.
+      - "127.0.0.1:3737:3737"
+    volumes:
+      - ./data:/app/data

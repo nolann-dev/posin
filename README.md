@@ -1,40 +1,104 @@
-# posin — Orca Whirlpool SOL/USDC DeFi Co-Pilot
+# posin — Self-Hosted Orca Whirlpool SOL/USDC DeFi Co-Pilot
 
-Self-custody DeFi Co-Pilot, CLI, MCP Server, and Antigravity Agent Skill for inspecting, simulating, and managing **Orca Whirlpool concentrated liquidity (CLMM)** positions on Solana (`SOL/USDC`).
+Self-hosted DeFi Co-Pilot, **Dual-Transport MCP Server** (Stdio + Streamable HTTP `/mcp`), **Human Approval Queue Web UI**, and **Isolated `.env` Local Signer** for managing Orca Whirlpool (`SOL/USDC`) concentrated liquidity positions on Solana.
 
-## Features
+---
 
-- **Read-Only On-Chain Inspector (`src/inspector.ts`)** — Scans any public Solana wallet or Whirlpool position mint for price bounds, `%` out-of-range distance, `SOL`/`USDC` principal split, and live uncollected fees. Zero private keys required.
-- **Live Market & Yield Telemetry** — Combines Orca Whirlpool v2 APR & 7-day volatility, Jupiter swap quotes, and Kamino/JitoSOL Solana yield benchmarks.
-- **4-Play Out-of-Range Strategy Simulator (`src/simulator.ts`)** — Compares 4 plays across SOL price scenarios (`-10%`, `0%`, `+5%`, `+12%`):
-  1. Claim Fees & Hold Existing Range
-  2. Asymmetric 100% SOL Re-Range Above Spot (0 SOL sold at the dip)
-  3. Withdraw & Park 100% SOL in JitoSOL / Kamino
-  4. Symmetric 50/50 Rebalance via Jupiter (with break-even days)
-- **Guarded Unsigned Transaction Builder (`src/tx-builder.ts`)** — Generates allowlist-verified, RPC-simulated, unsigned Base64 Solana `VersionedTransaction` payloads (`claim_fees`, `withdraw`, `asymmetric_rerange`, `rebalance_50_50`) with a hardcoded `<= 1.00%` slippage cap.
-- **Local Wallet Signer (`signer.html`)** — Inspect on Solana Explorer and sign locally with Phantom, Solflare, or Backpack.
-- **MCP Server & Agent Skill** — Exposes 4 MCP tools (`src/mcp-server.ts`) and ships the `orca-copilot` skill (`.agents/skills/orca-copilot/SKILL.md`) plus safety rules (`GEMINI.md`).
+## Architecture & Security Model
 
-## Quick Start
+```text
+AI Clients (Claude Desktop / Cursor / Antigravity / OpenAI / Ollama)
+  ├── Local Stdio MCP  (npm run mcp)
+  └── Streamable HTTP  (POST http://127.0.0.1:3737/mcp  [Bearer MCP_AUTH_TOKEN])
+          │
+          ▼  (AI can ONLY inspect, simulate, or submit to Approval Queue)
+posin Self-Hosted Server (src/server.ts)
+  ├── Deterministic Policy Guardrail Engine (src/policy.ts)
+  │     • Strict program allowlist (Orca Whirlpool, SPL Token, Jupiter v6)
+  │     • Slippage ceiling <= MAX_SLIPPAGE_BPS (hard cap 100 bps)
+  │     • Swap USD cap <= MAX_SWAP_USD & zero external transfers
+  ├── Human Approval Queue + Audit Log (data/queue.json & data/audit.jsonl)
+  ├── Self-Hosted Web Dashboard (http://127.0.0.1:3737/)
+  └── Isolated .env Signer (src/signer.ts — NEVER exposed to AI prompts or MCP)
+        • Signs ONLY after you click Approve in the Web UI
+        • Respects DRY_RUN=true (simulates on RPC without broadcasting)
+```
 
+---
+
+## Quick Start (Self-Hosted)
+
+### 1. Configure `.env`
+```bash
+cp .env.example .env
+```
+Edit `.env`:
+- Set `MCP_AUTH_TOKEN` to a strong random token (`openssl rand -hex 24`).
+- Set `SOLANA_RPC_URL` (Helius / QuickNode recommended for reliable mainnet RPC).
+- Set `WALLET_PUBLIC_KEY` to your public Solana wallet address.
+- *(Optional)* Set `SOLANA_PRIVATE_KEY` (Base58 or 64-byte JSON array) or `SOLANA_KEYPAIR_PATH` for a **dedicated sub-wallet** to enable 1-click signing after human approval in the Web UI.
+- Keep `DRY_RUN=true` while testing! Set `DRY_RUN=false` only when ready to broadcast live transactions.
+
+### 2. Run Locally (Node 22+)
 ```bash
 npm install
 npm run build
-npm test
+npm start
+```
+Open `http://127.0.0.1:3737` for the **Approval Queue & Position Dashboard**.
+
+### 3. Or Run via Docker Compose
+```bash
+docker compose up -d --build
 ```
 
-### CLI Examples
+---
+
+## Connect Your AI Model (MCP)
+
+### Option A: Streamable HTTP (`/mcp`) — Remote / Docker / Antigravity / Cursor
+```json
+{
+  "mcpServers": {
+    "posin-orca-copilot": {
+      "url": "http://127.0.0.1:3737/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_MCP_AUTH_TOKEN"
+      }
+    }
+  }
+}
+```
+
+### Option B: Stdio MCP — Claude Desktop / Local IDE
+```json
+{
+  "mcpServers": {
+    "posin-orca-copilot": {
+      "command": "node",
+      "args": ["/absolute/path/to/posin/dist/mcp-server.js"]
+    }
+  }
+}
+```
+
+### Exposed MCP Tools
+| Tool | Purpose |
+| :--- | :--- |
+| `fetch_orca_market_metrics` | Live Orca `SOL/USDC` APR, 7d volatility, Jupiter swap drag, Kamino/Jito APYs |
+| `inspect_whirlpool_positions` | Read-only on-chain inspection of wallet/position mints & uncollected fees |
+| `simulate_orca_4_plays` | 4-Play strategy matrix (Hold, Asymmetric 100% SOL, JitoSOL, 50/50 Jupiter) |
+| `build_orca_unsigned_tx` | Build allowlist-verified, RPC-simulated unsigned Base64 Solana transactions |
+| `queue_orca_action` | Submit a policy-checked proposal to the Web UI **Approval Queue** |
+| `list_approval_queue` | Check status of pending, approved, dry-run, or rejected queue items |
+
+---
+
+## CLI & Verification
 
 ```bash
-# Live SOL/USDC pool APR, volatility, Jupiter swap drag & yield benchmarks
+npm test
 npm run copilot -- metrics
-
-# Inspect all Orca Whirlpools for a public wallet address
-npm run copilot -- inspect --wallet <PUBLIC_SOLANA_WALLET>
-
-# Run the 4-Play Simulator
-npm run copilot -- simulate --wallet <PUBLIC_SOLANA_WALLET> --days 7
-
-# Build unsigned, RPC-simulated transaction(s)
-npm run copilot -- build-tx --action claim_fees --wallet <PUBKEY> --position-mint <MINT>
+npm run copilot -- inspect --wallet <PUBLIC_WALLET>
+npm run copilot -- simulate --wallet <PUBLIC_WALLET> --days 7
 ```

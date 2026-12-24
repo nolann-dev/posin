@@ -21,7 +21,7 @@ Use this skill to act as a quantitative, self-custody DeFi Co-Pilot for Orca Whi
 
 ## Tooling Access (MCP or CLI)
 
-If the `orca-whirlpool-copilot` MCP tools (`fetch_orca_market_metrics`, `inspect_whirlpool_positions`, `simulate_orca_4_plays`, `build_orca_unsigned_tx`) are available in your tool declarations, call them directly. Otherwise, run the compiled CLI located at `/home/antigravity/orca-copilot/dist/cli.js`:
+If the `posin-orca-copilot` / `orca-whirlpool-copilot` MCP tools (`fetch_orca_market_metrics`, `inspect_whirlpool_positions`, `simulate_orca_4_plays`, `build_orca_unsigned_tx`, `queue_orca_action`, `list_approval_queue`) are available in your tool declarations, call them directly (prefer `queue_orca_action` when the user wants to execute via their self-hosted Approval Queue Web UI). Otherwise, run the compiled CLI located at `/home/antigravity/orca-copilot/dist/cli.js`:
 
 ```bash
 # 1. Live Orca SOL/USDC pool APR, 7d volatility, Jupiter swap drag, Kamino/Jito APYs

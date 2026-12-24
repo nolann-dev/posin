@@ -1,5 +1,5 @@
 import { createSolanaRpc } from "@solana/kit";
-import { DEFAULT_RPC_URL } from "./constants.js";
+import { getConfig } from "./config.js";
 
 let retryInstalled = false;
 
@@ -18,8 +18,9 @@ export function ensureRpc429Backoff(): void {
         : input instanceof URL
           ? input.toString()
           : input.url;
+    const rpcHost = getConfig().solanaRpcUrl;
     const isSolanaRpc =
-      urlStr.includes("solana.com") || urlStr.includes(DEFAULT_RPC_URL);
+      urlStr.includes("solana.com") || (rpcHost && urlStr.includes(rpcHost));
     if (!isSolanaRpc) {
       return origFetch(input, init);
     }
@@ -35,7 +36,8 @@ export function ensureRpc429Backoff(): void {
   };
 }
 
-export function getResilientRpc(rpcUrl = DEFAULT_RPC_URL) {
+export function getResilientRpc(rpcUrl?: string) {
   ensureRpc429Backoff();
-  return createSolanaRpc(rpcUrl);
+  const targetUrl = rpcUrl || getConfig().solanaRpcUrl;
+  return createSolanaRpc(targetUrl);
 }
