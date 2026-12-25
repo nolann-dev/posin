@@ -4,405 +4,267 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>posin — Self-Hosted Orca Whirlpool DeFi Co-Pilot</title>
-  <style>
-    :root {
-      --bg: #0b0f17;
-      --card: #121927;
-      --card2: #0f1522;
-      --border: #233048;
-      --text: #e6edf3;
-      --muted: #8b9bb4;
-      --green: #14f195;
-      --purple: #9945ff;
-      --amber: #f59e0b;
-      --red: #ef4444;
-      --blue: #3b82f6;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 20px;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 14px;
-      line-height: 1.5;
-    }
-    .container { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 20px;
-    }
-    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-    .badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
-      border: 1px solid var(--border); background: var(--card2);
-    }
-    .badge.green { color: var(--green); border-color: rgba(20, 241, 149, 0.35); background: rgba(20, 241, 149, 0.1); }
-    .badge.amber { color: var(--amber); border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.1); }
-    .badge.red { color: var(--red); border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.1); }
-    .badge.blue { color: var(--blue); border-color: rgba(59, 130, 246, 0.35); background: rgba(59, 130, 246, 0.1); }
-    h1 { margin: 4px 0 2px; font-size: 20px; }
-    h2 { margin: 0 0 10px; font-size: 16px; }
-    h3 { margin: 0 0 8px; font-size: 14px; }
-    .muted { color: var(--muted); font-size: 13px; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-    input, button {
-      font-family: inherit; font-size: 13px; border-radius: 8px;
-      border: 1px solid var(--border); padding: 8px 12px;
-    }
-    input { background: var(--bg); color: var(--text); min-width: 240px; }
-    button {
-      cursor: pointer; font-weight: 600; background: var(--card2); color: var(--text);
-      transition: opacity 0.15s;
-    }
-    button:hover { opacity: 0.9; }
-    button.primary { background: linear-gradient(135deg, var(--purple), #14b8a6); border: none; color: #fff; }
-    button.approve { background: #0f766e; border-color: #14b8a6; color: #fff; }
-    button.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-    .tab-btn.active { background: var(--purple); border-color: var(--purple); color: #fff; }
-    .hidden { display: none !important; }
-    pre {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-      padding: 12px; overflow-x: auto; font-size: 12px; margin: 8px 0 0;
-    }
-    .tx-box {
-      background: var(--card2); border: 1px solid var(--border); border-radius: 10px;
-      padding: 14px; margin-top: 10px;
-    }
-    .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
-    .stat-label { font-size: 12px; color: var(--muted); }
-    .stat-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
-  </style>
+  <meta name="description" content="Self-hosted Orca Whirlpool SOL/USDC DeFi Co-Pilot with human Approval Queue, 4-Play CLMM simulator, isolated .env local signer, and dual-transport MCP server." />
+  <link rel="icon" href="/favicon.ico" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="container">
-    <!-- Top Header -->
-    <div class="card">
-      <div class="row">
-        <div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <span class="badge green">posin · Self-Hosted Orca Co-Pilot</span>
-            <span id="modeBadge" class="badge amber">Loading config...</span>
-            <span id="signerBadge" class="badge">Signer: checking...</span>
+  <!-- Sticky Top App Bar -->
+  <header class="app-header">
+    <div class="app-header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 16c2.5-5.5 6-8.5 10-8.5 3.6 0 6.5 2.4 6.5 6s-2.9 6-6.5 6c-3.1 0-5.3-1.8-6.4-4.2" />
+            <circle cx="19" cy="7" r="2" fill="hsl(var(--success))" stroke="none" />
+          </svg>
+        </span>
+        <span class="brand-name">posin</span>
+        <span class="brand-sep">/</span>
+        <span class="brand-sub">Orca Whirlpool Co-Pilot</span>
+      </div>
+
+      <div class="header-actions">
+        <span id="modeBadge" class="badge badge-warning">
+          <span class="status-dot"></span>
+          <span>Loading...</span>
+        </span>
+        <span id="signerBadge" class="badge badge-outline font-mono">Signer: checking...</span>
+        <button id="openAuthBtn" type="button" class="btn btn-outline btn-sm">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          <span>Auth</span>
+        </button>
+        <button id="themeToggleBtn" type="button" class="btn btn-outline btn-icon" aria-label="Toggle color theme" title="Toggle Light / Dark theme">
+          <svg id="themeIconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg id="themeIconMoon" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- Page Header -->
+    <section class="page-heading">
+      <div>
+        <h1 class="page-title">Approval Queue &amp; Control Center</h1>
+        <p class="page-desc">
+          AI clients propose actions via MCP (<span class="inline-code">/mcp</span> or Stdio). Your isolated <span class="inline-code">.env</span> signer executes only after explicit approval here.
+        </p>
+      </div>
+      <div class="row-inline">
+        <a href="/signer.html" target="_blank" class="btn btn-outline btn-sm">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+          </svg>
+          <span>Phantom Fallback Signer</span>
+        </a>
+        <button id="refreshAllBtn" type="button" class="btn btn-secondary btn-sm">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+            <path d="M21 3v5h-5" />
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Policy & Runtime KPI Strip -->
+    <section id="policyStrip" class="kpi-grid" aria-label="Guardrail summary">
+      <div class="card kpi-card">
+        <div class="kpi-top"><span>Execution Mode</span></div>
+        <div class="kpi-value font-mono">—</div>
+        <div class="kpi-sub">Loading server config...</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-top"><span>Max Slippage Cap</span></div>
+        <div class="kpi-value font-mono tabular-nums">—</div>
+        <div class="kpi-sub">Hard ceiling 1.00%</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-top"><span>Max 50/50 Swap Cap</span></div>
+        <div class="kpi-value font-mono tabular-nums">—</div>
+        <div class="kpi-sub">Per rebalance tx</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-top"><span>External Transfers</span></div>
+        <div class="kpi-value font-mono">—</div>
+        <div class="kpi-sub">Allowlisted programs only</div>
+      </div>
+    </section>
+
+    <!-- Tabs Bar -->
+    <nav class="tabs-bar" aria-label="Workspace sections">
+      <div class="tabs-list" role="tablist">
+        <button id="tabBtnQueue" class="tab-trigger" role="tab" aria-selected="true" aria-controls="panel-queue" data-tab="queue" type="button">
+          <span>Approval Queue</span>
+          <span id="pendingCount" class="tab-count tabular-nums">0</span>
+        </button>
+        <button id="tabBtnInspect" class="tab-trigger" role="tab" aria-selected="false" aria-controls="panel-inspect" data-tab="inspect" type="button">
+          <span>Positions &amp; 4-Play Simulator</span>
+        </button>
+        <button id="tabBtnConnect" class="tab-trigger" role="tab" aria-selected="false" aria-controls="panel-connect" data-tab="connect" type="button">
+          <span>Connect AI (MCP)</span>
+        </button>
+      </div>
+      <div id="liveSpotPill" class="row-inline" style="font-size:12.5px; color:hsl(var(--muted-foreground));">
+        <span>SOL/USDC Spot:</span>
+        <strong id="spotPriceReadout" class="font-mono tabular-nums" style="color:hsl(var(--foreground));">—</strong>
+        <span>·</span>
+        <span>24h APR:</span>
+        <strong id="aprReadout" class="font-mono tabular-nums" style="color:hsl(var(--success));">—</strong>
+      </div>
+    </nav>
+
+    <!-- PANEL 1: HUMAN APPROVAL QUEUE -->
+    <section id="panel-queue" class="tab-panel stack" role="tabpanel" aria-labelledby="tabBtnQueue">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Human Approval Queue</h2>
+            <p class="card-description">
+              Proposals submitted via <span class="inline-code">queue_orca_action</span> pass Policy Guardrails and Solana RPC simulation before appearing below.
+            </p>
           </div>
-          <h1>Approval Queue &amp; AI Control Center</h1>
-          <div class="muted">
-            AI models connect via <code>/mcp</code> (Streamable HTTP) or Stdio MCP. Your <code>.env</code> key stays isolated and signs ONLY after you click Approve below.
+          <button id="refreshQueueBtn" type="button" class="btn btn-outline btn-sm">Refresh Queue</button>
+        </div>
+        <div class="card-content">
+          <div id="queueList" class="stack">
+            <div class="empty-state">
+              <div class="empty-title">Loading approval queue...</div>
+            </div>
           </div>
         </div>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <input id="tokenInput" type="password" placeholder="MCP_AUTH_TOKEN (if enabled)" style="min-width:210px;" />
-          <button id="saveTokenBtn" class="primary">Unlock / Refresh</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Audit Trail</h2>
+            <p class="card-description">Append-only local execution log stored at <span class="inline-code">data/audit.jsonl</span>.</p>
+          </div>
+        </div>
+        <div class="card-content">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Event</th>
+                  <th>Queue ID</th>
+                  <th>Action / Summary</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody">
+                <tr>
+                  <td colspan="4" style="color:hsl(var(--muted-foreground)); text-align:center; padding:20px;">No audit events recorded yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div id="policyStrip" class="grid" style="margin-top:14px;"></div>
-    </div>
-
-    <!-- Navigation Tabs -->
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="queue">1. Approval Queue (<span id="pendingCount">0</span>)</button>
-      <button class="tab-btn" data-tab="inspect">2. Live Position Inspector &amp; 4-Play Simulator</button>
-      <button class="tab-btn" data-tab="connect">3. Connect AI Clients (MCP Config)</button>
-    </div>
-
-    <!-- TAB 1: APPROVAL QUEUE -->
-    <div id="tab-queue" class="card">
-      <div class="row" style="margin-bottom:10px;">
-        <div>
-          <h2 style="margin:0;">Human Approval Queue</h2>
-          <div class="muted">AI proposals submitted via <code>queue_orca_action</code> appear here after passing Policy Guardrails + Solana RPC simulation.</div>
+    <!-- PANEL 2: LIVE POSITION INSPECTOR & 4-PLAY SIMULATOR -->
+    <section id="panel-inspect" class="tab-panel stack hidden" role="tabpanel" aria-labelledby="tabBtnInspect">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">On-Chain Whirlpool Inspector</h2>
+            <p class="card-description">Inspect any public Solana wallet address (read-only), simulate all 4 CLMM plays, and enqueue actions for approval.</p>
+          </div>
         </div>
-        <button id="refreshQueueBtn">Refresh Queue</button>
+        <div class="card-content stack">
+          <div class="row-inline" style="align-items:stretch;">
+            <input id="walletInput" class="input font-mono" style="flex:1; min-width:260px;" placeholder="Enter public Solana wallet address..." aria-label="Public Solana wallet address" />
+            <button id="inspectBtn" type="button" class="btn btn-default">Inspect Positions</button>
+            <button id="sampleWalletBtn" type="button" class="btn btn-outline">Load Sample Out-of-Range Wallet</button>
+          </div>
+          <div id="inspectStatus" style="font-size:12.5px; color:hsl(var(--muted-foreground));"></div>
+          <div id="positionsContainer" class="stack"></div>
+        </div>
       </div>
-      <div id="queueList" class="muted">Loading queue...</div>
+    </section>
 
-      <div style="margin-top:18px; border-top:1px solid var(--border); padding-top:14px;">
-        <h3>Recent Audit Trail (<code>data/audit.jsonl</code>)</h3>
-        <pre id="auditLog">No audit events yet.</pre>
+    <!-- PANEL 3: CONNECT AI CLIENTS (MCP) -->
+    <section id="panel-connect" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnConnect">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Streamable HTTP MCP</h2>
+              <p class="card-description">Connect remote AI clients, Docker deployments, Antigravity, or Cursor via <span class="inline-code">/mcp</span>.</p>
+            </div>
+            <button id="copyHttpBtn" type="button" class="btn btn-outline btn-sm">Copy JSON</button>
+          </div>
+          <div class="card-content">
+            <pre id="httpSnippet" class="code-block"></pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Stdio MCP (Local Desktop)</h2>
+              <p class="card-description">Connect Claude Desktop or local IDEs directly to the compiled Node process.</p>
+            </div>
+            <button id="copyStdioBtn" type="button" class="btn btn-outline btn-sm">Copy JSON</button>
+          </div>
+          <div class="card-content">
+            <pre id="stdioSnippet" class="code-block"></pre>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
+  </main>
 
-    <!-- TAB 2: LIVE INSPECTOR & SIMULATOR -->
-    <div id="tab-inspect" class="card hidden">
-      <h2>Inspect Any Public Solana Wallet &amp; Queue Actions</h2>
-      <div class="row" style="justify-content:flex-start; margin-bottom:12px;">
-        <input id="walletInput" placeholder="Public Solana wallet address..." style="flex:1; min-width:280px;" />
-        <button id="inspectBtn" class="primary">Inspect Positions</button>
-        <button id="sampleWalletBtn">Load Sample Below-Range Wallet</button>
+  <!-- Auth Token Dialog (shadcn/ui Dialog) -->
+  <div id="authDialog" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authDialogTitle">
+    <div class="dialog-panel">
+      <div>
+        <h3 id="authDialogTitle" class="dialog-title">Server Authentication</h3>
+        <p class="dialog-desc">Enter your <span class="inline-code">MCP_AUTH_TOKEN</span> from <span class="inline-code">.env</span> if Bearer authentication is enabled. Stored only in this browser tab's session storage.</p>
       </div>
-      <div id="inspectStatus" class="muted"></div>
-      <div id="positionsContainer" style="margin-top:12px;"></div>
-    </div>
-
-    <!-- TAB 3: AI CONNECTION SNIPPETS -->
-    <div id="tab-connect" class="card hidden">
-      <h2>Connect Your AI Model to Self-Hosted <code>posin</code></h2>
-      <p class="muted">
-        Choose <strong>Streamable HTTP</strong> (when running <code>npm start</code> or <code>docker compose up -d</code>) or <strong>Stdio</strong> (for local desktop clients).
-      </p>
-
-      <h3>Option A: Streamable HTTP MCP (Remote / Docker / Antigravity / Cursor / Custom AI Agents)</h3>
-      <pre id="httpSnippet"></pre>
-
-      <h3 style="margin-top:16px;">Option B: Stdio MCP (Claude Desktop / Local Cursor / Antigravity)</h3>
-      <pre id="stdioSnippet"></pre>
+      <div>
+        <label class="label" for="tokenInput">Bearer Token</label>
+        <input id="tokenInput" type="password" class="input font-mono" placeholder="Leave blank if MCP_AUTH_TOKEN is unset" />
+      </div>
+      <div class="dialog-footer">
+        <button id="closeAuthBtn" type="button" class="btn btn-outline">Cancel</button>
+        <button id="saveTokenBtn" type="button" class="btn btn-default">Save &amp; Unlock</button>
+      </div>
     </div>
   </div>
 
-  <script>
-    const SAMPLE_WALLET = "4jhFpYCeEXWWn1MxirL8jTfjVNpZeHy1B8HkCNdYobJ4";
-    let authToken = sessionStorage.getItem("posin_token") || "";
-    if (authToken) document.getElementById("tokenInput").value = authToken;
+  <!-- Approval Confirmation AlertDialog (shadcn/ui AlertDialog) -->
+  <div id="confirmDialog" class="dialog-backdrop hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="dialog-panel">
+      <div>
+        <h3 id="confirmTitle" class="dialog-title">Confirm Action Approval</h3>
+        <p id="confirmDesc" class="dialog-desc"></p>
+      </div>
+      <div id="confirmMeta" class="sim-step-row font-mono"></div>
+      <div class="dialog-footer">
+        <button id="confirmCancelBtn" type="button" class="btn btn-outline">Cancel</button>
+        <button id="confirmProceedBtn" type="button" class="btn btn-default">Approve &amp; Sign</button>
+      </div>
+    </div>
+  </div>
 
-    function apiHeaders() {
-      const h = { "Content-Type": "application/json" };
-      if (authToken) h["Authorization"] = "Bearer " + authToken;
-      return h;
-    }
+  <!-- Toast Viewport -->
+  <div id="toastViewport" class="toast-viewport" aria-live="polite"></div>
 
-    async function apiFetch(path, opts = {}) {
-      const res = await fetch(path, { ...opts, headers: { ...apiHeaders(), ...(opts.headers || {}) } });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      return data;
-    }
-
-    async function loadConfig() {
-      const cfg = await apiFetch("/api/config");
-      const modeEl = document.getElementById("modeBadge");
-      modeEl.textContent = cfg.dryRun ? "DRY_RUN = true (Safe Simulation)" : "LIVE BROADCAST MODE";
-      modeEl.className = "badge " + (cfg.dryRun ? "amber" : "red");
-
-      const signerEl = document.getElementById("signerBadge");
-      if (cfg.signer?.publicKey) {
-        signerEl.textContent = "Local .env Signer: " + cfg.signer.publicKey.slice(0, 6) + "..." + cfg.signer.publicKey.slice(-4);
-        signerEl.className = "badge green";
-      } else if (cfg.signerConfigured) {
-        signerEl.textContent = cfg.authorized ? ("Signer error: " + (cfg.signer?.error || "check .env")) : "Signer configured (unlock with token)";
-        signerEl.className = "badge amber";
-      } else {
-        signerEl.textContent = "Read-Only (No .env key set)";
-        signerEl.className = "badge blue";
-      }
-
-      if (cfg.walletPublicKey && !document.getElementById("walletInput").value) {
-        document.getElementById("walletInput").value = cfg.walletPublicKey;
-      }
-
-      document.getElementById("policyStrip").innerHTML = `
-        <div class="stat"><div class="stat-label">Execution Mode</div><div class="stat-val mono">${cfg.executionMode}</div></div>
-        <div class="stat"><div class="stat-label">Max Slippage Cap</div><div class="stat-val mono">${(cfg.policy.maxSlippageBps / 100).toFixed(2)}% (${cfg.policy.maxSlippageBps} bps)</div></div>
-        <div class="stat"><div class="stat-label">Max 50/50 Swap Cap</div><div class="stat-val mono">$${cfg.policy.maxSwapUsd}</div></div>
-        <div class="stat"><div class="stat-label">External Transfers</div><div class="stat-val mono" style="color:var(--green);">BLOCKED</div></div>
-      `;
-
-      const origin = window.location.origin;
-      document.getElementById("httpSnippet").textContent = JSON.stringify({
-        mcpServers: {
-          "posin-orca-copilot": {
-            url: origin + "/mcp",
-            headers: { Authorization: "Bearer <YOUR_MCP_AUTH_TOKEN>" }
-          }
-        }
-      }, null, 2);
-
-      document.getElementById("stdioSnippet").textContent = JSON.stringify({
-        mcpServers: {
-          "posin-orca-copilot": {
-            command: "node",
-            args: ["/path/to/posin/dist/mcp-server.js"]
-          }
-        }
-      }, null, 2);
-
-      return cfg;
-    }
-
-    async function loadQueue() {
-      const box = document.getElementById("queueList");
-      try {
-        const data = await apiFetch("/api/queue");
-        const pending = data.items.filter(i => i.status === "pending_approval");
-        document.getElementById("pendingCount").textContent = String(pending.length);
-
-        if (data.items.length === 0) {
-          box.innerHTML = `<div class="muted">Queue is empty. Ask your connected AI model to analyze your pool and call <code>queue_orca_action</code>, or queue an action from Tab 2.</div>`;
-        } else {
-          box.innerHTML = data.items.map(item => {
-            const statusClass =
-              item.status === "pending_approval" ? "amber" :
-              (item.status === "executed" || item.status === "dry_run_executed") ? "green" : "red";
-            const isPending = item.status === "pending_approval";
-            return `
-              <div class="tx-box">
-                <div class="row">
-                  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                    <span class="badge ${statusClass}">${item.status.toUpperCase()}</span>
-                    <span class="badge blue">${item.action}</span>
-                    <span class="mono muted">${item.id} · by ${item.requestedBy}</span>
-                  </div>
-                  <span class="mono muted">Expires: ${new Date(item.expiresAt).toLocaleTimeString()}</span>
-                </div>
-                <div style="margin:8px 0 4px; font-weight:600;">${item.built.summary}</div>
-                <div class="muted"><strong>Rationale:</strong> ${item.rationale}</div>
-                <div class="mono muted" style="margin-top:4px;">Wallet: ${item.walletAddress} · Slippage <= ${(item.slippageBps/100).toFixed(2)}%</div>
-                <div style="margin-top:8px;">
-                  ${item.built.transactions.map(t => `
-                    <div class="mono" style="padding:6px 8px; background:var(--bg); border-radius:6px; margin-top:4px;">
-                      Step ${t.stepNumber}: ${t.label} — Sim: <strong style="color:${t.simulation.ok ? 'var(--green)' : 'var(--amber)'};">${t.simulation.ok ? 'OK (' + (t.simulation.unitsConsumed || '?') + ' CU)' : (t.simulation.error || 'CHECK')}</strong>
-                    </div>
-                  `).join("")}
-                </div>
-                ${item.executionResults ? `<pre>${JSON.stringify(item.executionResults, null, 2)}</pre>` : ""}
-                ${isPending ? `
-                  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
-                    <button class="approve" onclick="approveItem('${item.id}')">Approve &amp; Sign (.env Signer)</button>
-                    <button class="danger" onclick="rejectItem('${item.id}')">Reject</button>
-                    <a href="/signer.html" target="_blank"><button type="button">Open Phantom Fallback Signer</button></a>
-                  </div>
-                ` : ""}
-              </div>
-            `;
-          }).join("");
-        }
-
-        document.getElementById("auditLog").textContent =
-          data.audit.length ? JSON.stringify(data.audit, null, 2) : "No audit events yet.";
-      } catch (err) {
-        box.innerHTML = `<div class="badge red">Error: ${err.message}</div>`;
-      }
-    }
-
-    window.approveItem = async function(id) {
-      if (!confirm("Approve action " + id + " for local .env signer execution?")) return;
-      try {
-        await apiFetch("/api/queue/" + encodeURIComponent(id) + "/approve", { method: "POST", body: "{}" });
-        await loadQueue();
-      } catch (err) {
-        alert("Approval failed: " + err.message);
-      }
-    };
-
-    window.rejectItem = async function(id) {
-      try {
-        await apiFetch("/api/queue/" + encodeURIComponent(id) + "/reject", {
-          method: "POST",
-          body: JSON.stringify({ reason: "Rejected by user in Web UI" })
-        });
-        await loadQueue();
-      } catch (err) {
-        alert("Reject failed: " + err.message);
-      }
-    };
-
-    window.queueFromUi = async function(payload) {
-      try {
-        await apiFetch("/api/queue", { method: "POST", body: JSON.stringify(payload) });
-        alert("Queued for approval! Switching to Approval Queue tab.");
-        switchTab("queue");
-        await loadQueue();
-      } catch (err) {
-        alert("Queue error: " + err.message);
-      }
-    };
-
-    async function inspectWallet() {
-      const wallet = document.getElementById("walletInput").value.trim();
-      const statusEl = document.getElementById("inspectStatus");
-      const cont = document.getElementById("positionsContainer");
-      if (!wallet) { statusEl.textContent = "Enter a public Solana wallet address."; return; }
-      statusEl.textContent = "Inspecting Orca Whirlpools on Solana Mainnet...";
-      cont.innerHTML = "";
-      try {
-        const data = await apiFetch("/api/positions?wallet=" + encodeURIComponent(wallet));
-        statusEl.textContent = `Found ${data.positions.length} Whirlpool position(s) for ${wallet}.`;
-        if (data.positions.length === 0) return;
-
-        for (const pos of data.positions) {
-          const simData = await apiFetch("/api/simulate", {
-            method: "POST",
-            body: JSON.stringify({
-              whirlpoolAddress: pos.whirlpoolAddress,
-              lowerPrice: pos.lowerPrice,
-              upperPrice: pos.upperPrice,
-              principalSol: pos.principalSol,
-              principalUsdc: pos.principalUsdc,
-              unclaimedFeeSol: pos.unclaimedFeeSol,
-              unclaimedFeeUsdc: pos.unclaimedFeeUsdc,
-              horizonDays: 7
-            })
-          });
-          const sim = simData.simulation;
-          const asym = sim.plays.find(p => p.id === "asymmetric_100_sol");
-          const card = document.createElement("div");
-          card.className = "tx-box";
-          card.innerHTML = `
-            <div class="row">
-              <div>
-                <span class="badge ${pos.status === 'priceInRange' ? 'green' : 'amber'}">${pos.status} (${pos.distanceToRangePct}%)</span>
-                <strong style="margin-left:8px;">${pos.pair} · $${pos.lowerPrice} – $${pos.upperPrice}</strong>
-              </div>
-              <span class="mono muted">Mint: ${pos.positionMint}</span>
-            </div>
-            <div class="grid" style="margin-top:10px;">
-              <div class="stat"><div class="stat-label">Principal Value</div><div class="stat-val mono">$${pos.principalValueUsd}</div></div>
-              <div class="stat"><div class="stat-label">Token Split</div><div class="stat-val mono">${pos.principalSol.toFixed(3)} SOL / $${pos.principalUsdc.toFixed(1)} USDC</div></div>
-              <div class="stat"><div class="stat-label">Unclaimed Fees</div><div class="stat-val mono" style="color:var(--green);">$${pos.unclaimedFeesUsd}</div></div>
-              <div class="stat"><div class="stat-label">Co-Pilot Pick</div><div class="stat-val" style="font-size:13px;">${sim.recommendationTitle}</div></div>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
-              <button onclick='queueFromUi(${JSON.stringify({ action: "claim_fees", walletAddress: wallet, positionMint: pos.positionMint, rationale: "Harvest accrued swap fees from Web UI" })})'>
-                Queue Claim Fees ($${pos.unclaimedFeesUsd})
-              </button>
-              <button onclick='queueFromUi(${JSON.stringify({ action: "withdraw", walletAddress: wallet, positionMint: pos.positionMint, rationale: "Withdraw 100% liquidity and close position to reclaim rent" })})'>
-                Queue Full Withdraw &amp; Close
-              </button>
-              ${pos.status === "priceBelowRange" && asym?.newRange ? `
-                <button class="primary" onclick='queueFromUi(${JSON.stringify({ action: "asymmetric_rerange", walletAddress: wallet, positionMint: pos.positionMint, lowerPrice: asym.newRange.lowerPrice, upperPrice: asym.newRange.upperPrice, solAmount: Number(pos.principalSol.toFixed(4)), rationale: "Asymmetric 100% SOL re-range above spot (0 SOL sold at dip)" })})'>
-                  Queue Asymmetric 100% SOL Re-Range ($${asym.newRange.lowerPrice}–$${asym.newRange.upperPrice})
-                </button>
-              ` : ""}
-            </div>
-          `;
-          cont.appendChild(card);
-        }
-      } catch (err) {
-        statusEl.textContent = "Error: " + err.message;
-      }
-    }
-
-    function switchTab(tab) {
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      ["queue", "inspect", "connect"].forEach(t => {
-        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
-      });
-    }
-
-    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
-    document.getElementById("saveTokenBtn").addEventListener("click", async () => {
-      authToken = document.getElementById("tokenInput").value.trim();
-      sessionStorage.setItem("posin_token", authToken);
-      await loadConfig();
-      await loadQueue();
-    });
-    document.getElementById("refreshQueueBtn").addEventListener("click", loadQueue);
-    document.getElementById("inspectBtn").addEventListener("click", inspectWallet);
-    document.getElementById("sampleWalletBtn").addEventListener("click", () => {
-      document.getElementById("walletInput").value = SAMPLE_WALLET;
-      inspectWallet();
-    });
-
-    (async () => {
-      await loadConfig();
-      await loadQueue();
-    })();
-  </script>
+  <script src="/app.js"></script>
 </body>
 </html>

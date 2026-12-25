@@ -107,7 +107,7 @@ export function createPosinHttpServer(): http.Server {
         return;
       }
 
-      // 2. Self-Hosted Web UI (static HTML)
+      // 2. Self-Hosted Web UI & Static Assets
       if ((pathname === "/" || pathname === "/index.html") && method === "GET") {
         const htmlPath = path.join(publicDir, "index.html");
         if (!fs.existsSync(htmlPath)) {
@@ -116,6 +116,37 @@ export function createPosinHttpServer(): http.Server {
         }
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         res.end(fs.readFileSync(htmlPath, "utf8"));
+        return;
+      }
+
+      if (pathname === "/styles.css" && method === "GET") {
+        const cssPath = path.join(publicDir, "styles.css");
+        if (fs.existsSync(cssPath)) {
+          res.writeHead(200, { "Content-Type": "text/css; charset=utf-8" });
+          res.end(fs.readFileSync(cssPath, "utf8"));
+          return;
+        }
+      }
+
+      if (pathname === "/app.js" && method === "GET") {
+        const jsPath = path.join(publicDir, "app.js");
+        if (fs.existsSync(jsPath)) {
+          res.writeHead(200, {
+            "Content-Type": "application/javascript; charset=utf-8",
+          });
+          res.end(fs.readFileSync(jsPath, "utf8"));
+          return;
+        }
+      }
+
+      if (pathname === "/favicon.ico" && method === "GET") {
+        const svg =
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#09090b"/><path d="M9 17.5c2.2-4.6 5.2-7 8.5-7 3 0 5.5 2 5.5 5s-2.5 5-5.5 5c-2.6 0-4.4-1.5-5.3-3.5" fill="none" stroke="#fafafa" stroke-width="2.5" stroke-linecap="round"/><circle cx="22.5" cy="11.5" r="2" fill="#10b981"/></svg>';
+        res.writeHead(200, {
+          "Content-Type": "image/svg+xml",
+          "Cache-Control": "public, max-age=86400",
+        });
+        res.end(svg);
         return;
       }
 
